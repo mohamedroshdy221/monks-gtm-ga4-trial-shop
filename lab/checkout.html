@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-page-type="checkout">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>[LAB] Checkout | Justlyrd Trial Shop</title>
+  <!-- 1st thing in <head>: dataLayer + Consent Mode v2 defaults + page context + GTM loader -->
+  <script src="js/bootstrap.js"></script>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="wrap">
+    <h1>Checkout</h1>
+    <p class="notice">Demo checkout: details you type stay in your browser and are not sent anywhere. No payment is taken.</p>
+    <div class="checkout">
+      <div>
+        <section class="step active" data-step="1">
+          <h2>1. Delivery</h2>
+          <form id="shipping-form" novalidate>
+            <div class="two"><label>Full name <input name="name" required autocomplete="off"></label>
+            <label>Mobile <input name="phone" type="tel" pattern="[0-9+ ]{8,15}" required autocomplete="off"></label></div>
+            <div class="two"><label>Governorate <select name="gov" required><option value="">Choose...</option><option>Cairo</option><option>Giza</option><option>Alexandria</option><option>Other</option></select></label>
+            <label>Address <input name="address" required autocomplete="off"></label></div>
+            <fieldset><legend>Shipping method</legend>
+              <label class="radio"><input type="radio" name="ship" value="standard_cairo" checked> Standard - Cairo &amp; Giza (3-5 days) <span>LE 60.00</span></label>
+              <label class="radio"><input type="radio" name="ship" value="standard_egypt"> Standard - Other governorates (5-7 days) <span>LE 90.00</span></label>
+              <label class="radio"><input type="radio" name="ship" value="express_cairo"> Express - Cairo &amp; Giza (1-2 days) <span>LE 120.00</span></label>
+            </fieldset>
+            <button class="btn" type="submit">Continue to payment</button>
+          </form>
+        </section>
+        <section class="step" data-step="2">
+          <h2>2. Payment</h2>
+          <form id="payment-form">
+            <fieldset><legend>Payment method</legend>
+              <label class="radio"><input type="radio" name="pay" value="cod" checked> Cash on Delivery</label>
+              <label class="radio"><input type="radio" name="pay" value="instapay"> InstaPay</label>
+              <label class="radio"><input type="radio" name="pay" value="card_demo"> Card (demo - no card details collected)</label>
+            </fieldset>
+            <button type="button" class="btn ghost" data-back="1">Back</button>
+            <button class="btn" type="submit">Review order</button>
+          </form>
+        </section>
+        <section class="step" data-step="3">
+          <h2>3. Review</h2>
+          <p>Check your order summary, then place your demo order.</p>
+          <button type="button" class="btn ghost" data-back="2">Back</button>
+          <button type="button" class="btn" id="place-order">Place order</button>
+        </section>
+      </div>
+      <aside class="summary-box"><h3>Order summary</h3><div id="summary"></div></aside>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="../assets/js/catalog.js"></script>
+  <script src="../assets/js/cart.js"></script>
+  <script src="js/datalayer.js"></script>
+  <script src="../assets/js/ui.js"></script>
+  <script src="../assets/js/pages.js"></script>
+  <script src="js/overrides.js"></script>
+  <script>JL.pages.checkout();</script>
+</body>
+</html>

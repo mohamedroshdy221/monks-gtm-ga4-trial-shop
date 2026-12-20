@@ -13,7 +13,7 @@
   'use strict';
 
   // ---- CONFIG: the only place the container ID lives ----
-  var GTM_ID = 'GTM-XXXXXXX'; // <-- replace with the NEW demo container ID
+  var GTM_ID = 'GTM-TP8VXSGV'; // <-- replace with the NEW demo container ID
 
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };

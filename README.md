@@ -90,3 +90,7 @@ dataLayer.push({
 - Coupon `WELCOME10` gives 10% off every item.
 - Shipping: Standard Cairo (LE 60), Standard Egypt (LE 90), Express Cairo (LE 120).
 - Payment: Cash on Delivery, InstaPay, Card (demo, no card fields).
+
+## Synthetic traffic
+
+`tools/traffic_bot.py` plays realistic shopper journeys (bounce, browse, cart and checkout abandonment, purchase, newsletter) through the live site with Playwright, so data flows through the real GTM container into GA4. Each session is a new browser context (new user), with a UTM-tagged landing page, a random device and a mix of consent choices. Run instructions are at the top of the file.

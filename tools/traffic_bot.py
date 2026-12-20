@@ -15,6 +15,7 @@ Run:
     python3 tools/traffic_bot.py --sessions 80   # more data
     python3 tools/traffic_bot.py --show          # watch the browser
     python3 tools/traffic_bot.py --sessions 1 --show --scenario buyer   # one test run
+    python3 tools/traffic_bot.py --sessions 1000 --workers 6           # bulk: ~6 browsers in parallel
 
 Notes:
   - Never runs against /lab/ and never enables GTM Preview, so it looks like real traffic.
@@ -23,6 +24,7 @@ Notes:
   - All visits come from your IP, so location/network reports will be one city.
 """
 import argparse
+import multiprocessing as mp
 import random
 import sys
 import time
@@ -71,9 +73,12 @@ def pick(options):
     return random.choices(items, weights=weights, k=1)[0]
 
 
+SPEED = 1.0  # --fast sets this to 0.5
+
+
 def think(lo=1.5, hi=5.0):
     """Human-ish pause. Also lets GA4 count engagement time."""
-    time.sleep(random.uniform(lo, hi))
+    time.sleep(random.uniform(lo, hi) * SPEED)
 
 
 def scroll_some(page):
@@ -246,10 +251,28 @@ def run_session(browser, scenario=None, show=False):
         ctx.close()
 
 
+def worker(wid, n, base, scenario, show, speed):
+    global BASE, SPEED
+    BASE, SPEED = base, speed
+    random.seed()  # independent randomness per process
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=not show)
+        for i in range(n):
+            print(f"[w{wid} {i + 1}/{n}]", end="", flush=True)
+            run_session(browser, scenario, show)
+            if (i + 1) % 25 == 0:  # recycle the browser to keep memory flat on long runs
+                browser.close()
+                browser = p.chromium.launch(headless=not show)
+            time.sleep(random.uniform(0.5, 2) * speed)
+        browser.close()
+
+
 def main():
     global BASE
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sessions", type=int, default=40)
+    ap.add_argument("--workers", type=int, default=1, help="parallel browsers (4-6 is fine on a laptop)")
+    ap.add_argument("--fast", action="store_true", help="halve the pauses (shorter engagement time)")
     ap.add_argument("--show", action="store_true", help="show the browser window")
     ap.add_argument("--scenario", choices=[s for s, _ in SCENARIOS], help="force one scenario")
     ap.add_argument("--base", default=None, help=argparse.SUPPRESS)
@@ -259,16 +282,23 @@ def main():
         BASE = args.base if args.base.endswith("/") else args.base + "/"
     if "/lab/" in BASE:
         sys.exit("Refusing to send synthetic traffic to the lab.")
+    speed = 0.5 if args.fast else 1.0
+    workers = max(1, min(args.workers, args.sessions))
 
-    print(f"Running {args.sessions} sessions against {BASE}")
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=not args.show)
-        for i in range(args.sessions):
-            print(f"[{i + 1}/{args.sessions}]", end="")
-            run_session(browser, args.scenario, args.show)
-            time.sleep(random.uniform(1, 4))
-        browser.close()
-    print("Done. Check GA4 > Reports > Realtime now; standard reports fill in within 24-48 h.")
+    print(f"Running {args.sessions} sessions with {workers} worker(s) against {BASE}")
+    start = time.time()
+    shares = [args.sessions // workers + (1 if i < args.sessions % workers else 0) for i in range(workers)]
+    if workers == 1:
+        worker(1, shares[0], BASE, args.scenario, args.show, speed)
+    else:
+        procs = [mp.Process(target=worker, args=(i + 1, n, BASE, args.scenario, args.show, speed)) for i, n in enumerate(shares)]
+        for pr in procs:
+            pr.start()
+            time.sleep(2)  # stagger start-up
+        for pr in procs:
+            pr.join()
+    mins = (time.time() - start) / 60
+    print(f"Done in {mins:.1f} min. Check GA4 > Reports > Realtime now; standard reports fill in within 24-48 h.")
 
 
 if __name__ == "__main__":

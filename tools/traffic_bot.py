@@ -244,9 +244,12 @@ def run_session(browser, scenario=None, show=False):
             newsletter(page)
 
         think(2, 4)  # let the last hits flush before closing
-        print(f"  ok   {scenario:<18} {label:<7} consent={consent:<6} {url.replace(BASE, '/')}")
+        print(f"  ok   {scenario:<18} {label:<7} consent={consent:<6} {url.replace(BASE, '/')}", flush=True)
+        return "ok"
     except Exception as e:  # keep going if one session breaks
-        print(f"  FAIL {scenario:<18} {label:<7} {type(e).__name__}: {str(e).splitlines()[0][:80]}")
+        msg = str(e).splitlines()[0][:80]
+        print(f"  FAIL {scenario:<18} {label:<7} {type(e).__name__}: {msg}", flush=True)
+        return "offline" if "ERR_INTERNET" in msg or "ERR_NAME" in msg or "ERR_NETWORK" in msg or "ERR_CONNECTION" in msg else "fail"
     finally:
         ctx.close()
 
@@ -257,13 +260,21 @@ def worker(wid, n, base, scenario, show, speed):
     random.seed()  # independent randomness per process
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=not show)
-        for i in range(n):
-            print(f"[w{wid} {i + 1}/{n}]", end="", flush=True)
-            run_session(browser, scenario, show)
-            if (i + 1) % 25 == 0:  # recycle the browser to keep memory flat on long runs
-                browser.close()
-                browser = p.chromium.launch(headless=not show)
+        done = attempts = 0
+        while done < n and attempts < n * 2:
+            attempts += 1
+            print(f"[w{wid} {done + 1}/{n}]", end="", flush=True)
+            result = run_session(browser, scenario, show)
+            if result == "ok":
+                done += 1
+                if done % 25 == 0:  # recycle the browser to keep memory flat on long runs
+                    browser.close()
+                    browser = p.chromium.launch(headless=not show)
+            elif result == "offline":  # connection dropped: wait instead of burning sessions
+                print(f"[w{wid}] connection lost - waiting 30 s before retrying", flush=True)
+                time.sleep(30)
             time.sleep(random.uniform(0.5, 2) * speed)
+        print(f"[w{wid}] finished: {done}/{n} successful sessions", flush=True)
         browser.close()
 
 
